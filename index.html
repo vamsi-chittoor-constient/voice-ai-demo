@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GalaxC AI Assistant — POC Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #0F172A; color: #F1F5F9;
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 40px 24px;
+        }
+
+        .bg-gradient {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at 30% 40%, rgba(79,70,229,0.12) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 60%, rgba(6,182,212,0.08) 0%, transparent 50%);
+            z-index: 0;
+        }
+
+        .content { position: relative; z-index: 1; text-align: center; max-width: 520px; }
+
+        .logo { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 40px; }
+        .logo-icon { width: 48px; height: 48px; background: linear-gradient(135deg, #4F46E5, #06B6D4); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; color: white; }
+        .logo-text { font-size: 1.5rem; font-weight: 700; color: #F1F5F9; }
+
+        h1 { font-size: 2rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px; }
+        .subtitle { font-size: 1rem; color: #94A3B8; margin-bottom: 40px; line-height: 1.5; }
+
+        /* Mic button */
+        .mic-btn {
+            width: 140px; height: 140px; border-radius: 50%;
+            background: linear-gradient(135deg, #4F46E5, #7C3AED);
+            border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 24px; font-size: 3.5rem; color: white;
+            transition: all 0.3s;
+            box-shadow: 0 8px 40px rgba(79,70,229,0.35);
+            animation: breathe 3s ease-in-out infinite;
+            position: relative;
+        }
+        .mic-btn:hover { transform: scale(1.08); box-shadow: 0 12px 50px rgba(79,70,229,0.5); }
+        .mic-btn.active {
+            background: linear-gradient(135deg, #10B981, #059669);
+            box-shadow: 0 8px 40px rgba(16,185,129,0.4);
+            animation: pulse-active 1.5s ease-in-out infinite;
+        }
+        .mic-btn.active::after {
+            content: ''; position: absolute; inset: -8px; border-radius: 50%;
+            border: 2px solid rgba(16,185,129,0.4);
+            animation: ring-expand 1.5s ease-out infinite;
+        }
+        @keyframes breathe { 0%,100% { box-shadow: 0 8px 40px rgba(79,70,229,0.3); } 50% { box-shadow: 0 8px 50px rgba(79,70,229,0.5); } }
+        @keyframes pulse-active { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes ring-expand { 0% { inset: -4px; opacity: 1; } 100% { inset: -28px; opacity: 0; } }
+
+        .mic-label { font-size: 1.1rem; font-weight: 600; margin-bottom: 4px; }
+        .mic-sublabel { font-size: 0.85rem; color: #64748B; }
+
+        .agent-status {
+            margin-top: 24px; padding: 10px 20px; border-radius: 8px;
+            font-size: 0.85rem; display: none;
+        }
+        .agent-status.show { display: inline-block; }
+        .agent-status.connecting { background: rgba(245,158,11,0.15); color: #FBBF24; }
+        .agent-status.listening { background: rgba(79,70,229,0.15); color: #818CF8; }
+        .agent-status.speaking { background: rgba(16,185,129,0.15); color: #10B981; }
+        .agent-status.error { background: rgba(239,68,68,0.15); color: #F87171; }
+
+        .lang-chips {
+            display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+            margin-top: 40px;
+        }
+        .lang-chip {
+            background: #1E293B; border: 1px solid #334155;
+            padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; color: #94A3B8;
+        }
+
+        footer {
+            position: relative; z-index: 1;
+            margin-top: 50px; color: #475569; font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+
+    <div class="content">
+        <div class="logo">
+            <div class="logo-icon">G</div>
+            <span class="logo-text">GalaxC AI Assistant</span>
+        </div>
+
+        <h1>Voice AI — POC Demo</h1>
+        <p class="subtitle">Click the mic and speak naturally in any supported language.</p>
+
+        <button class="mic-btn" id="micBtn" onclick="toggleConversation()">🎙</button>
+        <div class="mic-label" id="micLabel">Click to start</div>
+        <div class="mic-sublabel" id="micSub">Allow microphone when prompted</div>
+
+        <div class="agent-status" id="agentStatus"></div>
+
+        <div class="lang-chips">
+            <span class="lang-chip">English</span>
+            <span class="lang-chip">हिंदी</span>
+            <span class="lang-chip">বাংলা</span>
+            <span class="lang-chip">ગુજરાતી</span>
+            <span class="lang-chip">मराठी</span>
+            <span class="lang-chip">தமிழ்</span>
+            <span class="lang-chip">తెలుగు</span>
+            <span class="lang-chip">ಕನ್ನಡ</span>
+        </div>
+    </div>
+
+    <footer>POC Demonstration</footer>
+
+    <script type="module">
+        import { Conversation } from 'https://cdn.jsdelivr.net/npm/@11labs/client@latest/+esm';
+
+        let conversation = null;
+        let isRunning = false;
+
+        const micBtn = document.getElementById('micBtn');
+        const micLabel = document.getElementById('micLabel');
+        const micSub = document.getElementById('micSub');
+        const statusEl = document.getElementById('agentStatus');
+
+        function setStatus(type, text) {
+            statusEl.className = 'agent-status show ' + type;
+            statusEl.textContent = text;
+        }
+        function clearStatus() { statusEl.className = 'agent-status'; }
+
+        window.toggleConversation = async function() {
+            if (isRunning) {
+                if (conversation) { await conversation.endSession(); conversation = null; }
+                isRunning = false;
+                micBtn.classList.remove('active');
+                micBtn.innerHTML = '🎙';
+                micLabel.textContent = 'Click to start';
+                micSub.textContent = 'Allow microphone when prompted';
+                clearStatus();
+                return;
+            }
+
+            try {
+                micBtn.innerHTML = '⏳';
+                micLabel.textContent = 'Connecting...';
+                setStatus('connecting', 'Requesting microphone...');
+
+                await navigator.mediaDevices.getUserMedia({ audio: true });
+                setStatus('connecting', 'Connecting to agent...');
+
+                conversation = await Conversation.startSession({
+                    agentId: 'agent_8801kkvxprq6f14t83nhevzbh73b',
+                    onConnect: () => {
+                        isRunning = true;
+                        micBtn.classList.add('active');
+                        micBtn.innerHTML = '⏹';
+                        micLabel.textContent = 'Conversation active';
+                        micSub.textContent = 'Click to end';
+                        setStatus('listening', 'Speak now...');
+                    },
+                    onDisconnect: () => {
+                        isRunning = false; conversation = null;
+                        micBtn.classList.remove('active');
+                        micBtn.innerHTML = '🎙';
+                        micLabel.textContent = 'Click to start';
+                        micSub.textContent = 'Conversation ended';
+                        clearStatus();
+                    },
+                    onModeChange: (mode) => {
+                        if (mode.mode === 'speaking') setStatus('speaking', 'AI is speaking...');
+                        else if (mode.mode === 'listening') setStatus('listening', 'Listening...');
+                    },
+                    onError: (error) => {
+                        console.error('Error:', error);
+                        setStatus('error', 'Error: ' + (error.message || 'Connection failed'));
+                    }
+                });
+            } catch (err) {
+                console.error('Start error:', err);
+                micBtn.innerHTML = '🎙';
+                micLabel.textContent = 'Click to start';
+                if (err.name === 'NotAllowedError') {
+                    setStatus('error', 'Microphone denied — please allow and retry');
+                } else {
+                    setStatus('error', err.message || 'Failed to connect');
+                }
+            }
+        };
+    </script>
+</body>
+</html>
